@@ -51,6 +51,14 @@ scalafmt/scalafix plugins, and configures sensible defaults across the build:
   out" and HTTP 5xx (`csrConfiguration`), and 10 download attempts on SSL errors (`SBT_OPTS`
   in the workflow). Coursier does not retry a plain connection reset, only failures to
   establish the connection, which is why the step-level retry exists.
+- **Artifact cleanup:** sbt-typelevel's `clean.yml` deletes every artifact of the repository on
+  every push. A run uploads its compiled `target` directories as artifacts for its own publish
+  job to download later, so a push to any branch in between leaves that job with nothing to
+  download, and a release fails for good: only re-running the whole run brings the artifacts
+  back. `clean.yml` is replaced with one that spares artifacts younger than
+  `lucumaCleanArtifactsMinAge` (default `2.hours`; it must outlast the longest CI run).
+  `githubWorkflowGenerate` and `githubWorkflowCheck` write and check it as before. Set
+  `lucumaCleanArtifacts := false` and regenerate to go back to sbt-typelevel's.
 - **Headers:** BSD-3-Clause C++-style line-comment header, applied automatically
   (`AutomateHeaderPlugin`).
 - **Git versioning** and a `prePR` / `tlPrePrBotHook` command alias that regenerates the
@@ -60,7 +68,7 @@ Selected `autoImport`:
 
 | Key                                                                                                                                                                                                                                                                                | Description                                                                          |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `lucumaGlobalSettings`, `lucumaScalaVersionSettings`, `lucumaScalacSettings`, `lucumaScalacProjectSettings`, `lucumaPublishSettings`, `lucumaCiSettings`, `lucumaHeaderSettings`, `lucumaGitSettings`, `lucumaDocSettings`, `lucumaDockerComposeSettings`, `lucumaStewardSettings` | Reusable setting sequences, exposed so individual projects can opt in/out of pieces. |
+| `lucumaGlobalSettings`, `lucumaScalaVersionSettings`, `lucumaScalacSettings`, `lucumaScalacProjectSettings`, `lucumaPublishSettings`, `lucumaCiSettings`, `lucumaHeaderSettings`, `lucumaGitSettings`, `lucumaDocSettings`, `lucumaDockerComposeSettings`, `lucumaCleanSettings`, `lucumaCleanProjectSettings`, `lucumaStewardSettings` | Reusable setting sequences, exposed so individual projects can opt in/out of pieces. |
 
 #### Reading the sbt cache from another workflow
 

@@ -211,6 +211,49 @@ object LucumaPlugin extends AutoPlugin {
       }
     )
 
+    lazy val lucumaCleanArtifacts = settingKey[Boolean](
+      "Replace sbt-typelevel's clean.yml with one that spares recent artifacts (default: true)"
+    )
+
+    lazy val lucumaCleanArtifactsMinAge = settingKey[FiniteDuration](
+      "Artifacts younger than this are kept; it must outlast the longest CI run (default: 2 hours)"
+    )
+
+    // sbt-typelevel's `clean.yml` deletes every artifact of the repository on every push. A run
+    // uploads its compiled `target` directories as artifacts for its own publish job to download
+    // later, so a push to any branch in between leaves that job with nothing to download, and a
+    // release fails for good: re-running the job cannot bring the artifacts back. The longer the
+    // tests take, the wider the window. So sbt-typelevel is told not to write the file, and
+    // `githubWorkflowGenerate` and `githubWorkflowCheck` write and check ours in its place.
+    lazy val lucumaCleanSettings = Seq(
+      lucumaCleanArtifacts       := true,
+      lucumaCleanArtifactsMinAge := 2.hours,
+      githubWorkflowIncludeClean := !lucumaCleanArtifacts.value
+    )
+
+    // sbt-typelevel defines the two tasks per project, hence these are project settings.
+    lazy val lucumaCleanProjectSettings = Seq(
+      githubWorkflowGenerate := {
+        val _        = githubWorkflowGenerate.value
+        val enabled  = lucumaCleanArtifacts.value
+        val target   = cleanWorkflowPath.value
+        val expected = CleanWorkflow.contents(lucumaCleanArtifactsMinAge.value)
+        if (enabled) IO.write(target, expected)
+      },
+      githubWorkflowCheck    := {
+        val _        = githubWorkflowCheck.value
+        val enabled  = lucumaCleanArtifacts.value
+        val target   = cleanWorkflowPath.value
+        val expected = CleanWorkflow.contents(lucumaCleanArtifactsMinAge.value)
+        if (enabled) {
+          if (!target.exists)
+            sys.error(s"$target is missing; run githubWorkflowGenerate")
+          if (IO.read(target) != expected)
+            sys.error(s"$target is out of date; run githubWorkflowGenerate")
+        }
+      }
+    )
+
     lazy val lucumaStewardSettings = Seq(
       GlobalScope / tlCommandAliases += {
         val command =
@@ -224,6 +267,9 @@ object LucumaPlugin extends AutoPlugin {
     )
 
   }
+
+  private lazy val cleanWorkflowPath =
+    Def.setting((ThisBuild / baseDirectory).value / ".github" / "workflows" / CleanWorkflow.File)
 
   // setup-java's own default globs for `cache: sbt`, plus the generated workflow. Passing the
   // input replaces the defaults, so they must be repeated here. They come from the `sbt` entry in
@@ -333,6 +379,7 @@ object LucumaPlugin extends AutoPlugin {
       lucumaPublishSettings ++
       lucumaCiSettings ++
       lucumaDependencyCacheSettings ++
+      lucumaCleanSettings ++
       lucumaDockerComposeSettings ++
       lucumaStewardSettings ++
       lucumaGitSettings ++
@@ -340,7 +387,8 @@ object LucumaPlugin extends AutoPlugin {
 
   override val projectSettings =
     lucumaDocSettings ++ lucumaHeaderSettings ++ lucumaScalacProjectSettings ++
-      lucumaResolutionRetrySettings ++ AutomateHeaderPlugin.projectSettings
+      lucumaResolutionRetrySettings ++ lucumaCleanProjectSettings ++
+      AutomateHeaderPlugin.projectSettings
 
   lazy val commandAliasSettings: Seq[Setting[_]] = commandAliasSettings(Nil)
 

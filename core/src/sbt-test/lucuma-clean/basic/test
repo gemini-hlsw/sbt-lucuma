@@ -1,0 +1,20 @@
+> githubWorkflowGenerate
+> checkGenerated
+> checkNotUpstream
+> githubWorkflowCheck
+
+# turning it off hands the file back to sbt-typelevel
+> set ThisBuild / lucumaCleanArtifacts := false
+> checkUpstream
+-> githubWorkflowCheck
+> githubWorkflowGenerate
+> githubWorkflowCheck
+-> checkGenerated
+
+# editing the file by hand is caught. Last, and with valid YAML: in CI the scripted sbt inherits
+# GITHUB_WORKFLOW, so GitHubActionsPlugin parses .github/workflows on every settings reapply.
+> set ThisBuild / lucumaCleanArtifacts := true
+> githubWorkflowGenerate
+> githubWorkflowCheck
+$ copy-file tampered.yml .github/workflows/clean.yml
+-> githubWorkflowCheck
