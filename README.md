@@ -36,7 +36,7 @@ The umbrella plugin tying everything together. It requires the relevant
 [sbt-typelevel](https://github.com/typelevel/sbt-typelevel) plugins plus the lucuma
 scalafmt/scalafix plugins, and configures sensible defaults across the build:
 
-- **Scala / JDK:** Scala `3.9.0`, `tlJdkRelease := 25`.
+- **Scala / JDK:** Scala `3.10.1`, `tlJdkRelease := 25`.
 - **Publishing:** `edu.gemini` organization, BSD-3-Clause license, developer list.
 - **CI:** fatal warnings in CI, `evictionErrorLevel` fatal in CI / relaxed locally,
   header + scalafmt + scalafix checks wired into the workflow, Mergify config, doc/dependency

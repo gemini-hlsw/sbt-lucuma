@@ -37,7 +37,7 @@ object LucumaPlugin extends AutoPlugin {
     )
 
     lazy val lucumaScalaVersionSettings = Seq(
-      crossScalaVersions := Seq("3.9.0"),
+      crossScalaVersions := Seq("3.10.1"),
       scalaVersion       := crossScalaVersions.value.head
     )
 
