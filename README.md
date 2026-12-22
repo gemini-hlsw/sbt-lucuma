@@ -349,6 +349,16 @@ For **published libraries**. Pulls in CI release support and extends the `prePR`
 alias with `mimaReportBinaryIssues` so binary-compatibility checks run as part of pre-PR
 verification.
 
+On a version tag, the generated workflow also publishes to **GitHub Packages**
+(`maven.pkg.github.com/<owner>/<repo>`) before the Sonatype publish, so a release is usable
+without waiting for Central. That step is `continue-on-error`: GitHub Packages rejects a version
+that already exists, and a rerun must still reach Sonatype.
+
+To read those packages, `LucumaPlugin` adds the `gemini-hlsw` GitHub Packages resolver and
+credentials to every build when `GITHUB_TOKEN` is set (CI sets it; locally export a classic
+personal access token with `read:packages`). Without a token, builds resolve from Central only.
+The resolver does not apply to `project/plugins.sbt`, so sbt plugins still come from Central.
+
 ---
 
 ## `sbt-lucuma-app`

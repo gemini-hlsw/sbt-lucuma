@@ -97,6 +97,15 @@ object LucumaPlugin extends AutoPlugin {
       )
     )
 
+    // GitHub Packages needs a token even for public packages, so without one we stay on Central.
+    lazy val lucumaGitHubPackagesSettings =
+      sys.env.get("GITHUB_TOKEN").filter(_.nonEmpty).toList.flatMap { token =>
+        Seq(
+          resolvers += "GitHub Packages gemini-hlsw".at(s"$GitHubPackagesUrl/gemini-hlsw/*"),
+          credentials += Credentials("GitHub Package Registry", "maven.pkg.github.com", "_", token)
+        )
+      }
+
     lazy val lucumaCiSettings = Seq(
       githubWorkflowJavaVersions   := Seq(JavaSpec.temurin("25")),
       Def.derive(tlFatalWarnings := githubIsWorkflowBuild.value),
@@ -336,7 +345,9 @@ object LucumaPlugin extends AutoPlugin {
       continueOnError = step.continueOnError
     )
 
-  private val CoursierResolutionRetries: Int               = 10
+  private val CoursierResolutionRetries: Int = 10
+  val GitHubPackagesUrl: String              = "https://maven.pkg.github.com"
+
   private val CoursierResolutionRetryDelay: FiniteDuration = 5.seconds
   private val CoursierDownloadRetries: Int                 = 10
 
@@ -377,6 +388,7 @@ object LucumaPlugin extends AutoPlugin {
     lucumaScalaVersionSettings ++
       lucumaScalacSettings ++
       lucumaPublishSettings ++
+      lucumaGitHubPackagesSettings ++
       lucumaCiSettings ++
       lucumaDependencyCacheSettings ++
       lucumaCleanSettings ++
