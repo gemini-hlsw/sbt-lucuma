@@ -101,7 +101,8 @@ object LucumaPlugin extends AutoPlugin {
     lazy val lucumaGitHubPackagesSettings =
       sys.env.get("GITHUB_TOKEN").filter(_.nonEmpty).toList.flatMap { token =>
         Seq(
-          resolvers += "GitHub Packages gemini-hlsw".at(s"$GitHubPackagesUrl/gemini-hlsw/*"),
+          // `_` not `*`: scalac expands a `*` in a classpath entry and drops the cached jar
+          resolvers += "GitHub Packages gemini-hlsw".at(s"$GitHubPackagesUrl/gemini-hlsw/_"),
           credentials += Credentials("GitHub Package Registry", "maven.pkg.github.com", "_", token)
         )
       }
