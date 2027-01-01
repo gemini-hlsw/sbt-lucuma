@@ -8,7 +8,7 @@ ThisBuild / githubWorkflowBuild +=
 
 enablePlugins(NoPublishPlugin)
 
-val sbtTypelevelVersion = "0.8.7" // Update in plugins.sbt as well
+val sbtTypelevelVersion = "0.8.8" // Update in plugins.sbt as well
 
 val scalaJsVersion = "1.23.0"
 
